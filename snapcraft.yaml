@@ -1,0 +1,55 @@
+name: zerotier-core22
+version: 1.16.2
+summary: Unofficial build of the ZeroTier One network client
+description: |
+  ZeroTier One connects devices to a private virtual network.
+
+  This is an unofficial build made from the official ZeroTier One source code.
+  It is not published, endorsed or supported by ZeroTier, Inc. It includes the
+  client only, without the network controller or single sign-on support.
+
+  After installing, allow it to manage network interfaces and restart it:
+    sudo snap connect zerotier-core22:network-control
+    sudo snap restart zerotier-core22
+
+license: MPL-2.0
+
+grade: stable
+confinement: strict
+base: core22
+
+architectures:
+  - build-on: arm64
+
+layout:
+  /var/lib/zerotier-one:
+    bind: $SNAP_COMMON
+
+apps:
+    one:
+        command: usr/sbin/zerotier-one -U
+        daemon: simple
+        plugs: [network, network-bind, network-control]
+    cli:
+        command: usr/sbin/zerotier-cli
+        plugs: [network]
+    idtool:
+        command: usr/sbin/zerotier-idtool
+        plugs: [network]
+
+parts:
+    zerotier:
+        plugin: nil
+        source: https://github.com/zerotier/ZeroTierOne/archive/refs/tags/1.16.2.tar.gz
+        source-type: tar
+        source-checksum: sha256/2c607f573c6e38815433af289d364a689a203b18b51125f06c4472014d0657f0
+        build-packages:
+          - gcc
+          - g++
+          - make
+        override-build: |
+          make ZT_SSO_SUPPORTED=0 one
+          install -D -m 755 zerotier-one "$CRAFT_PART_INSTALL/usr/sbin/zerotier-one"
+          ln -sf zerotier-one "$CRAFT_PART_INSTALL/usr/sbin/zerotier-cli"
+          ln -sf zerotier-one "$CRAFT_PART_INSTALL/usr/sbin/zerotier-idtool"
+          install -D -m 644 LICENSE-MPL.txt "$CRAFT_PART_INSTALL/usr/share/doc/zerotier-one/LICENSE-MPL.txt"
